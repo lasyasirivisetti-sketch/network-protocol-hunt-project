@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Network Protocol Hunt — interactive cybersecurity dashboard to learn network protocols, OSI model, packet analysis and more." />
+    <title>Network Protocol Hunt — Cybersecurity Dashboard</title>
+    <meta property="og:image" content="https://bolt.new/static/og_default.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://bolt.new/static/og_default.png">
+</head>
+  <body>
+    <!-- Animated background canvas -->
+    <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+    <!-- Loading overlay -->
+    <div id="loader" class="loader">
+      <div class="loader-ring"></div>
+      <div class="loader-text">Initializing Network Protocol Hunt<span class="dots"></span></div>
+      <div class="loader-sub">Loading protocol database &amp; packet engine</div>
+    </div>
+
+    <div id="app" class="app">
+      <!-- Sidebar -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-title">Protocol Hunt</span>
+            <span class="brand-sub">Cyber Dashboard</span>
+          </div>
+        </div>
+
+        <nav class="nav" id="nav">
+          <button class="nav-item active" data-view="dashboard"><span class="nav-ico">▦</span> Dashboard</button>
+          <button class="nav-item" data-view="protocols"><span class="nav-ico">⧉</span> Protocol Explorer</button>
+          <button class="nav-item" data-view="compare"><span class="nav-ico">⇄</span> Comparisons</button>
+          <button class="nav-item" data-view="osi"><span class="nav-ico">▤</span> OSI Model</button>
+          <button class="nav-item" data-view="handshake"><span class="nav-ico">⇌</span> TCP Handshake</button>
+          <button class="nav-item" data-view="analyzer"><span class="nav-ico">◉</span> Packet Analyzer</button>
+          <button class="nav-item" data-view="topology"><span class="nav-ico">⌬</span> Topology</button>
+          <button class="nav-item" data-view="wireshark"><span class="nav-ico">⬗</span> Wireshark 101</button>
+          <button class="nav-item" data-view="quiz"><span class="nav-ico">?</span> Quiz</button>
+          <button class="nav-item" data-view="charts"><span class="nav-ico">▟</span> Charts</button>
+        </nav>
+
+        <div class="sidebar-foot">
+          <div class="net-status" id="net-status">
+            <span class="status-dot ok"></span>
+            <span class="status-text">Network Online</span>
+          </div>
+          <button class="theme-toggle" id="theme-toggle" title="Toggle theme">
+            <span id="theme-icon">🌙</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Mobile topbar -->
+      <header class="topbar">
+        <button class="menu-btn" id="menu-btn" aria-label="Toggle menu">☰</button>
+        <div class="topbar-clock" id="clock">--:--:--</div>
+        <div class="topbar-title" id="topbar-title">Dashboard</div>
+      </header>
+
+      <main class="main" id="main">
+        <!-- Notification panel -->
+        <div class="notif-panel" id="notif-panel" aria-live="polite"></div>
+
+        <!-- ===== DASHBOARD ===== -->
+        <section class="view active" id="view-dashboard">
+          <div class="hero glass">
+            <div class="hero-text">
+              <h1>Network Protocol Hunt</h1>
+              <p>Interactive cybersecurity dashboard to learn network protocols, analyze packets, and master the OSI model — all in your browser.</p>
+              <div class="hero-actions">
+                <button class="btn primary" data-go="protocols">Explore Protocols</button>
+                <button class="btn ghost" data-go="analyzer">Launch Analyzer</button>
+              </div>
+            </div>
+            <div class="hero-grid" aria-hidden="true">
+              <div class="hero-orb"></div>
+              <div class="hero-line l1"></div>
+              <div class="hero-line l2"></div>
+              <div class="hero-line l3"></div>
+            </div>
+          </div>
+
+          <div class="stat-grid" id="stat-grid">
+            <!-- stat cards injected -->
+          </div>
+
+          <div class="dash-row">
+            <div class="glass panel">
+              <h3>Quick Tools</h3>
+              <div class="tools-grid">
+                <button class="tool" id="tool-ip">Random IP Generator</button>
+                <button class="tool" id="tool-mac">Random MAC Generator</button>
+                <button class="tool" id="tool-copy">Copy Protocol List</button>
+                <button class="tool" data-go="quiz">Take the Quiz</button>
+              </div>
+              <div class="tool-output" id="tool-output">Generated values appear here.</div>
+            </div>
+            <div class="glass panel">
+              <h3>Network Health</h3>
+              <div class="health-wrap">
+                <svg viewBox="0 0 120 120" class="health-ring">
+                  <circle cx="60" cy="60" r="52" class="ring-bg"></circle>
+                  <circle cx="60" cy="60" r="52" class="ring-fg" id="health-ring-fg"></circle>
+                </svg>
+                <div class="health-val" id="health-val">--</div>
+              </div>
+              <div class="health-label" id="health-label">Calculating…</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== PROTOCOL EXPLORER ===== -->
+        <section class="view" id="view-protocols">
+          <div class="glass panel">
+            <div class="filter-bar">
+              <input type="search" id="proto-search" class="search" placeholder="Search protocols…" autocomplete="off" />
+              <div class="suggestions" id="proto-suggestions"></div>
+              <select id="proto-filter-secure" class="select">
+                <option value="all">All</option>
+                <option value="secure">Secure only</option>
+                <option value="insecure">Insecure only</option>
+              </select>
+              <select id="proto-filter-layer" class="select">
+                <option value="all">All Layers</option>
+                <option value="Application">Application</option>
+                <option value="Transport">Transport</option>
+                <option value="Internet">Internet</option>
+                <option value="Network Access">Network Access</option>
+              </select>
+            </div>
+            <div class="proto-grid" id="proto-grid"></div>
+          </div>
+
+          <div class="glass panel hidden" id="proto-detail">
+            <button class="btn ghost close-detail" id="close-detail">✕ Close</button>
+            <div id="proto-detail-body"></div>
+          </div>
+        </section>
+
+        <!-- ===== COMPARISON ===== -->
+        <section class="view" id="view-compare">
+          <div class="glass panel">
+            <h2>Protocol Comparisons</h2>
+            <div class="compare-tabs" id="compare-tabs"></div>
+            <div class="compare-table-wrap" id="compare-table"></div>
+          </div>
+        </section>
+
+        <!-- ===== OSI MODEL ===== -->
+        <section class="view" id="view-osi">
+          <div class="glass panel">
+            <h2>OSI Model Visualizer</h2>
+            <p class="muted">Click a layer to inspect its functions, devices, and protocols.</p>
+            <div class="osi-stack" id="osi-stack"></div>
+            <div class="glass panel osi-detail hidden" id="osi-detail">
+              <div id="osi-detail-body"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== HANDSHAKE ===== -->
+        <section class="view" id="view-handshake">
+          <div class="glass panel">
+            <h2>TCP Three-Way Handshake</h2>
+            <div class="handshake">
+              <div class="hs-node client">Client</div>
+              <div class="hs-track" id="hs-track"></div>
+              <div class="hs-node server">Server</div>
+            </div>
+            <div class="hs-controls">
+              <button class="btn primary" id="hs-play">Play Animation</button>
+              <button class="btn ghost" id="hs-reset">Reset</button>
+            </div>
+            <div class="hs-steps" id="hs-steps"></div>
+            <div class="hs-explain">
+              <h3>How it works</h3>
+              <p>The TCP three-way handshake establishes a reliable connection between a client and a server before data is exchanged. The client sends a <b>SYN</b> (synchronize) packet with a random sequence number. The server replies with <b>SYN-ACK</b>, acknowledging the client's sequence and providing its own. Finally the client sends an <b>ACK</b>, after which the connection is established and data transfer can begin. This process guarantees both sides are ready and agree on initial sequence numbers.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== PACKET ANALYZER ===== -->
+        <section class="view" id="view-analyzer">
+          <div class="glass panel">
+            <div class="analyzer-head">
+              <h2>Packet Analyzer Simulation</h2>
+              <div class="scan-indicator" id="scan-indicator"><span class="dot"></span> Idle</div>
+            </div>
+            <div class="analyzer-controls">
+              <input type="search" id="pkt-search" class="search" placeholder="Search IP or protocol…" autocomplete="off" />
+              <select id="pkt-filter-proto" class="select">
+                <option value="all">All Protocols</option>
+                <option value="TCP">TCP</option>
+                <option value="UDP">UDP</option>
+                <option value="HTTP">HTTP</option>
+                <option value="HTTPS">HTTPS</option>
+                <option value="DNS">DNS</option>
+                <option value="FTP">FTP</option>
+                <option value="SSH">SSH</option>
+                <option value="DHCP">DHCP</option>
+                <option value="ICMP">ICMP</option>
+                <option value="SMTP">SMTP</option>
+                <option value="ARP">ARP</option>
+              </select>
+              <button class="btn primary" id="scan-start">▶ Start Scan</button>
+              <button class="btn ghost" id="scan-stop" disabled>■ Stop</button>
+              <button class="btn ghost" id="scan-clear">Clear</button>
+              <button class="btn ghost" id="scan-copy">Copy Packet</button>
+              <button class="btn ghost" id="scan-export">Export CSV</button>
+            </div>
+            <div class="table-wrap">
+              <table class="pkt-table" id="pkt-table">
+                <thead>
+                  <tr>
+                    <th>Time</th><th>Source IP</th><th>Dest IP</th><th>Protocol</th><th>Port</th><th>Size</th><th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="pkt-body"></tbody>
+              </table>
+            </div>
+            <div class="pkt-foot" id="pkt-foot">0 packets captured</div>
+          </div>
+        </section>
+
+        <!-- ===== TOPOLOGY ===== -->
+        <section class="view" id="view-topology">
+          <div class="glass panel">
+            <h2>Network Topology</h2>
+            <p class="muted">Animated packets travel between devices in real time.</p>
+            <div class="topo" id="topo">
+              <svg viewBox="0 0 800 460" class="topo-svg" id="topo-svg" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
+            <div class="topo-legend" id="topo-legend"></div>
+          </div>
+        </section>
+
+        <!-- ===== WIRESHARK 101 ===== -->
+        <section class="view" id="view-wireshark">
+          <div class="glass panel">
+            <h2>Wireshark Learning Section</h2>
+            <div id="wireshark-body"></div>
+          </div>
+        </section>
+
+        <!-- ===== QUIZ ===== -->
+        <section class="view" id="view-quiz">
+          <div class="glass panel">
+            <h2>Interactive Quiz</h2>
+            <div id="quiz-body"></div>
+          </div>
+        </section>
+
+        <!-- ===== CHARTS ===== -->
+        <section class="view" id="view-charts">
+          <div class="glass panel">
+            <h2>Dashboard Charts</h2>
+            <div class="chart-grid">
+              <div class="chart-card"><h3>Protocol Usage</h3><canvas id="chart-bar" width="600" height="320"></canvas></div>
+              <div class="chart-card"><h3>Traffic Distribution</h3><canvas id="chart-pie" width="600" height="320"></canvas></div>
+              <div class="chart-card chart-wide"><h3>Hourly Network Activity</h3><canvas id="chart-line" width="900" height="320"></canvas></div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Sidebar overlay (mobile) -->
+      <div class="overlay" id="overlay"></div>
+    </div>
+
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
